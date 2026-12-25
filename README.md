@@ -15,12 +15,16 @@
 
 ## Install
 
+装好以后，直接在 Claude Code 里用大白话问，引用的文章都附原文链接。不要账号，不要 Token。
+
 ```bash
-cd ~/.claude/skills/
+mkdir -p ~/.claude/skills && cd ~/.claude/skills
 git clone https://github.com/makinotes/makino-distilled.git
 ```
 
-No account, no API key. Needs `curl`; everything except today's brief also needs Python 3 (built into macOS and most Linux).
+装完新开一个 Claude Code 会话，问一句「今天 AI 圈有什么值得看的新进展？」试试。
+
+No account, no API key. Needs `git` and `curl`; everything except today's brief also needs Python 3.6 or newer (`python3 --version` tells you). Start a new Claude Code session after installing.
 
 ## Usage
 
@@ -43,11 +47,16 @@ Today's brief and entity pages are also saved to `~/distilled/` (set `DISTILLED_
 
 You don't have to remember the commands. In Claude Code, questions like these use the skill on their own:
 
-- 今天 AI 圈有什么值得看的新进展？
-- 最近 OpenAI 有什么新消息？
-- 我想系统学一下 MCP
-- 别人都是怎么让 Claude Code 省 token 的？
-- 2026 年 AI 圈有哪些大事？
+| 可以这样问 | 对应的命令 |
+|---|---|
+| 今天 AI 圈有什么值得看的新进展？ | `/makino-distilled` |
+| 最近 OpenAI 有什么新消息？ | `/makino-distilled openai` |
+| 我想系统学一下 MCP | `/makino-distilled learn mcp` |
+| 怎么让 Claude Code 省 token？ | `/makino-distilled learn claude-code` |
+| 怎么让 agent 读写飞书文档？ | `/makino-distilled faq 怎么让 agent 读写飞书文档` |
+| 关于 Skills，最值得读的文章有哪些？ | `/makino-distilled top skills` |
+| 今年哪些 AI 产品和概念已经没人聊了？ | `/makino-distilled ebb` |
+| 2026 年 AI 圈有哪些大事？ | `/makino-distilled year events` |
 
 The answer is written from Distilled's material, with the original article links. Work on the Distilled website or pipeline itself, and coding questions unrelated to AI news or learning, don't trigger it.
 
@@ -81,7 +90,7 @@ The skill reads small files the site builds for it under `https://ai.makinote.cn
 
 | What | Updates |
 |------|---------|
-| Today's brief, insights, entities, issues, top lists, ebb board | Daily, around 06:45 Beijing time (22:45 UTC) |
+| Today's brief, insights, entities, issues, top lists, ebb board | Daily: generation starts at 06:45 Beijing time (22:45 UTC), usually published by 07:15 |
 | FAQ | When new practice is added |
 | Learning packs, 2026 review (events, reads) | Fixed; a changed file gets a new address |
 | How others reviewed 2026 | Until the end of the year-end season |
@@ -89,6 +98,8 @@ The skill reads small files the site builds for it under `https://ai.makinote.cn
 Files are cached in `~/distilled/.cache/`. If the site can't be reached, the last cached copy is shown and marked as such. The site can pause the feed, or one part of it, through `/skill/manifest.json`; the skill then says so and stops asking.
 
 Requests carry `?c=skill` (or `?c=skill-auto` when the agent used the skill on its own) so the site can count usage. Nothing about you is sent.
+
+Writing a script or a reader instead? The site also has public JSON files and RSS that need no token, and a token API for cross-origin use. See [怎么用 Distilled 的数据](https://ai.makinote.cn/api-access.html). The files under `/skill/` change with this skill, so don't build on them.
 
 ## How It Works
 
@@ -109,7 +120,7 @@ The skill checks GitHub for a newer version at most once a day and shows a notic
 ## FAQ
 
 **Q: `/makino-distilled` does nothing or errors?**
-The folder must be exactly `~/.claude/skills/makino-distilled`. If you see `Data unavailable`, check that you can reach `ai.makinote.cn` and retry in a few minutes.
+The folder must be exactly `~/.claude/skills/makino-distilled`, and Claude Code needs a new session after the first install. If you see `Data unavailable`, check that you can reach `ai.makinote.cn` and retry in a few minutes.
 
 **Q: It says a command needs Python 3.**
 Install Python 3, or use `/makino-distilled` (today's brief), which works with curl only.
