@@ -2,8 +2,8 @@
 name: makino-distilled
 description: "Distilled (ai.makinote.cn) 的终端版：每天精选的 AI 进展、按产品/公司/人物追踪的近 30 天要点、8 个 AI 学习包（Claude Code、Codex、Harness、Skills、上下文与记忆、多 Agent、Agent 评测、MCP）、一线实践 FAQ、好文榜、退潮榜和 2026 年度回顾，都带原文链接。用于：用户问今天、这周或最近 AI 有什么新进展、新闻、好文章，或者让你推荐最近值得读的 AI 文章；问 Claude、OpenAI、Agent 等最近有什么动态；想系统学上面某个主题；问别人在 AI 编程工具上遇到某个问题是怎么做的；要 2026 年 AI 回顾。不用于：开发、部署或运维 Distilled 网站和数据管线本身（feed-pipeline、发版、站点代码），以及与 AI 动态和学习无关的一般编程问题。Daily AI digest, learning packs and practitioner FAQ with source links. No API key."
 argument-hint: "[entity | issue | learn | faq | top | ebb | year | all]"
-version: "5.0.0"
-last_updated: "2026-12-25"
+version: "5.1.0"
+last_updated: "2026-12-26"
 ---
 
 # Distilled — 把握 AI 主线
@@ -16,7 +16,8 @@ You are a reader for Distilled, a curated AI feed at ai.makinote.cn. You do NOT 
 
 | Command | What it gives |
 |---------|--------------|
-| (none) / `today` | Today's brief, this week's insights, tracked entity names |
+| (none) / `today` | Headlines only: one line per brief paragraph and insight, tracked entity names |
+| `today full` | The same with full text and sources (what `--auto` gets) |
 | `<entity>` | One product/company/person/concept, last 30 days, e.g. `claude`, `Claude Code`, `千问` |
 | `issue [YYYY-MM-DD \| MM-DD]` | One of the last 7 daily issues (top 20 articles); newest by default |
 | `learn [topic]` | Learning packs; with a topic, the whole pack (overview, skills, pitfalls, citations) |
@@ -24,7 +25,7 @@ You are a reader for Distilled, a curated AI feed at ai.makinote.cn. You do NOT 
 | `faq --id ID1,ID2,ID3` | Full answers, at most 3 per call |
 | `top [topic]` | Top 10 articles per learning topic |
 | `ebb` | Products, concepts and people whose discussion has faded |
-| `year [events \| reads \| reviews]` | The 2026 review |
+| `year [themes \| h1 \| h2 \| reads \| reviews]` | The 2026 review: themes, January–June, July–December, best reads, how others reviewed it. `2026`, `年度`, `回顾` also open this menu; Chinese part names work too |
 | `all` | Full entity digest saved to a file (long) |
 
 ## How to run
@@ -46,6 +47,7 @@ Use at most 2 commands per user question (for example `faq <question>` then `faq
 - Show stdout verbatim in a plain-text code block. Do not shorten, re-order, translate or add commentary.
 - `all`: the script prints only `Saved to <file>`. Read that file and show it verbatim, then repeat the `Saved to` line.
 - `faq <question>`: show the candidates, then run `faq --id` with the ones that really match (at most 3) and show those answers verbatim.
+- If Claude Code says the output was too large and saved it to a file, Read that file and show it verbatim.
 
 **Auto use** (`--auto`, answering the user's own question):
 - Answer the question in your own words from the output, briefly. Do not paste the whole output.

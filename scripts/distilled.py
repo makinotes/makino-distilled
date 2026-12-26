@@ -2,7 +2,8 @@
 """Distilled terminal client (makino-distilled v5).
 
 Usage:
-  distilled.py [--auto] [today]          today's brief, insights and tracked entities
+  distilled.py [--auto] [today]          today's headlines (brief, insights, tracked entities)
+  distilled.py [--auto] today full       the same with full text and sources (default with --auto)
   distilled.py [--auto] all              full entity digest, saved to a file
   distilled.py [--auto] <entity>         one entity, e.g. claude, "Claude Code", 千问
   distilled.py [--auto] issue [date]     one of the last 7 issues (YYYY-MM-DD or MM-DD)
@@ -11,7 +12,7 @@ Usage:
   distilled.py [--auto] learn [topic]    learning packs
   distilled.py [--auto] faq <question>   search the practitioner FAQ (questions only)
   distilled.py [--auto] faq --id A,B,C   up to 3 full FAQ answers
-  distilled.py [--auto] year [part]      the 2026 review: events, reads, reviews
+  distilled.py [--auto] year [part]      the 2026 review: themes, h1, h2, reads, reviews
 
 Exit codes: 0 ok, 1 not found or bad usage, 2 data unavailable, 3 paused by the site,
 4 this skill is too old for the site.
@@ -38,6 +39,11 @@ DAILY_TTL = 12 * 3600       # daily files: same edition and younger than this
 DEADLINE = time.monotonic() + 45
 FAQ_CANDIDATES = 8
 COMMANDS = {"today", "all", "issue", "ebb", "top", "learn", "faq", "year"}
+COMMAND_ALIASES = {"2026": "year", "年度": "year", "回顾": "year", "年度回顾": "year", "今天": "today", "今日": "today"}
+YEAR_PARTS = {"themes": "年度主题", "h1": "1–6 月大事", "h2": "7–12 月大事", "reads": "年度好文",
+              "reviews": "别人怎么盘点 2026（持续更新）"}
+YEAR_ALIASES = {"主题": "themes", "events": "themes", "大事": "themes", "上半年": "h1", "下半年": "h2",
+                "好文": "reads", "盘点": "reviews"}
 TAG = "skill"
 
 
@@ -167,7 +173,10 @@ def update_notice():
         finally:
             if os.path.exists(temp):
                 os.remove(temp)
-        stamp.write_text(json.dumps({"checked": time.time(), "remote": remote}), encoding="utf-8")
+        try:
+            stamp.write_text(json.dumps({"checked": time.time(), "remote": remote}), encoding="utf-8")
+        except OSError:
+            pass
     if remote and newer(remote, VERSION):
         return f"[UPDATE] Distilled v{remote} available (you have v{VERSION}). Run: git -C \"{SKILL_DIR}\" pull\n"
     return ""
@@ -193,13 +202,29 @@ def save(name, body):
     return target
 
 
+def headlines(body):
+    """Only the leads: one line per brief paragraph and insight, plus the entity names."""
+    out, section = [], ""
+    for i, row in enumerate(body.splitlines()):
+        if i < 3:
+            out.append(row)
+        elif row.startswith("━━━"):
+            out += ["", row]
+            section = row
+        elif row.startswith("◇ ") or ("实体" in section and row.strip()):
+            out.append(row)
+    return "\n".join(out).strip() + "\n"
+
+
 def cmd_today(data, args):
     need(data, "today")
     body, note = daily(data, data["paths"]["today"])
     target = save(f"distilled-{data.get('edition') or 'latest'}.md", body)
+    full = TAG == "skill-auto" or args[:1] in (["full"], ["全文"])
+    shown = body if full else headlines(body) + "\n正文和出处：/makino-distilled today full，或打开下面保存的文件。\n"
     hints = ("单个实体：/makino-distilled claude    学习包：/makino-distilled learn    FAQ：/makino-distilled faq <你的问题>\n"
              "更多：issue（最近 7 期）· top（好文榜）· ebb（退潮榜）· year（2026 回顾）· all（全部实体摘要）")
-    return f"{note}\n{body}\nSaved to {target}\n{hints}\n" if note else f"{body}\nSaved to {target}\n{hints}\n"
+    return (note + "\n" if note else "") + f"{shown}\nSaved to {target}\n{hints}\n"
 
 
 def cmd_all(data, args):
@@ -331,17 +356,46 @@ def cmd_faq(data, args):
             + "\n".join(rows) + "\n")
 
 
+def year_section(body, part):
+    """Cut the events file into the themes, January–June or July–December, each short enough to show."""
+    rows = body.splitlines()
+    try:
+        themes, months = rows.index("━━━ 年度主题 ━━━"), rows.index("━━━ 每月大事 ━━━")
+    except ValueError:
+        return body
+    head = rows[:themes]
+    if part == "themes":
+        picked = rows[themes:months] + ["每月大事：/makino-distilled year h1（1–6 月）、year h2（7–12 月）"]
+    else:
+        keep, picked = False, []
+        for row in rows[months + 1:]:
+            m = re.match(r"◆ (\d\d) 月", row)
+            if m:
+                keep = (int(m.group(1)) <= 6) == (part == "h1")
+            if keep:
+                picked.append(row)
+        picked = [f"━━━ 每月大事（{'1–6 月' if part == 'h1' else '7–12 月'}）━━━", ""] + picked
+    return "\n".join(head + picked).strip() + "\n"
+
+
 def cmd_year(data, args):
     need(data, "year")
-    parts = data["paths"].get("year", {}).get("2026", {})
-    names = {"events": "年度主题和每月大事", "reads": "年度好文", "reviews": "别人怎么盘点 2026（持续更新）"}
-    if not args:
-        rows = [f"  {k:<8} {v}" for k, v in names.items() if k in parts]
-        return "2026 年度回顾，用 /makino-distilled year <部分> 打开：\n" + "\n".join(rows) + "\n网页版：https://ai.makinote.cn/year/2026/\n"
-    part = args[0].lower()
-    if part not in parts:
-        raise Stop(1, "Unknown part. Available: " + ", ".join(k for k in names if k in parts))
-    body, note = (daily(data, parts[part]) if part == "reviews" else fetch(parts[part]))
+    files = data["paths"].get("year", {}).get("2026", {})
+    words = [a for a in args if a not in ("2026", "年")]
+    part = YEAR_ALIASES.get(words[0], words[0].lower()) if words else ""
+    available = [k for k in YEAR_PARTS if files.get("reviews" if k == "reviews" else "reads" if k == "reads" else "events")]
+    if part not in available:
+        rows = [f"  {k:<8} {YEAR_PARTS[k]}" for k in available]
+        lead = f"没有「{words[0]}」这一部分。\n" if words else ""
+        return (lead + "2026 年度回顾，用 /makino-distilled year <部分> 打开：\n" + "\n".join(rows)
+                + "\n也可以写中文：主题、上半年、下半年、好文、盘点。\n网页版：https://ai.makinote.cn/year/2026/\n")
+    if part == "reviews":
+        body, note = daily(data, files["reviews"])
+    elif part == "reads":
+        body, note = fetch(files["reads"])
+    else:
+        body, note = fetch(files["events"])
+        body = year_section(body, part)
     return (note + "\n" if note else "") + body
 
 
@@ -354,6 +408,7 @@ def main(argv):
         print(__doc__.strip())
         return 0
     command = args[0].lower() if args else "today"
+    command = COMMAND_ALIASES.get(command, command)
     rest = args[1:]
     if command not in COMMANDS:
         command, rest = "entity", args
@@ -368,6 +423,9 @@ def main(argv):
     except Stop as stop:
         print(str(stop), file=sys.stderr)
         return stop.code
+    except OSError as error:
+        print(f"Cannot write to {OUT} ({error.strerror or error}). Set DISTILLED_DIR to a folder you can write to.", file=sys.stderr)
+        return 1
     except (KeyError, ValueError, TypeError) as error:
         print(f"Data unavailable (unexpected format: {error}). Retry later or update the skill.", file=sys.stderr)
         return 2
