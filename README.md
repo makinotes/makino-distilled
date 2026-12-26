@@ -99,7 +99,7 @@ Files are cached in `~/distilled/.cache/`. If the site can't be reached, the las
 
 Requests carry `?c=skill` (or `?c=skill-auto` when the agent used the skill on its own) so the site can count usage. Nothing about you is sent.
 
-Writing a script or a reader instead? The site also has public JSON files and RSS that need no token, and a token API for cross-origin use. See [怎么用 Distilled 的数据](https://ai.makinote.cn/api-access.html). The files under `/skill/` change with this skill, so don't build on them.
+Writing a script or a reader instead? The site also has public JSON files and RSS that need no token. See [怎么用 Distilled 的数据](https://ai.makinote.cn/api-access.html). The files under `/skill/` change with this skill, so don't build on them.
 
 ## How It Works
 
